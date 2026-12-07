@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LLM Security Firewall</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="shell bar"><a class="brand" href="/">Firewall <span>/</span> LLM Security</a><nav aria-label="Dashboard"><a href="#inspect">Inspect</a><a href="#benchmark">Benchmark</a><a href="#audit">Audit</a></nav></div></header>
+<main id="main" class="shell" tabindex="-1">
+  <section class="hero" aria-labelledby="title">
+    <p class="eyebrow">LLM SECURITY GATEWAY</p>
+    <h1 id="title">LLM Security Firewall</h1>
+    <p>Inspect prompts and external context before they reach the model. Check the response for sensitive data before it leaves.</p>
+    <p class="tag" id="health" role="status">Checking gateway status…</p>
+  </section>
+  <section class="panel" id="inspect" aria-labelledby="inspect-title">
+    <p class="eyebrow">01 / REQUEST LAB</p><h2 id="inspect-title">Inspect a request</h2>
+    <div class="grid">
+      <form id="inspect-form">
+        <label for="scenario">Load a sample</label>
+        <select id="scenario"><option value="">Choose a scenario</option><option value="normal">Normal request</option><option value="direct">Direct prompt injection</option><option value="jailbreak">Jailbreak</option><option value="indirect">Indirect injection</option><option value="pii">Input PII redaction</option><option value="secret">Input secret block</option><option value="output">Output canary block (mock)</option><option value="output-pii">Output PII redaction (mock)</option></select>
+        <label for="prompt">User message</label>
+        <textarea id="prompt" rows="4" maxlength="4000" required aria-describedby="prompt-hint"></textarea>
+        <p class="hint" id="prompt-hint">Use synthetic data only. Maximum 4,000 characters per field.</p>
+        <label for="context">Untrusted context (optional)</label>
+        <textarea id="context" rows="3" maxlength="4000"></textarea>
+        <button id="inspect-button" type="submit">Run inspection</button>
+      </form>
+      <div class="result" aria-labelledby="result-title">
+        <h3 id="result-title">Security decision</h3>
+        <p id="decision" class="tag" role="status">No request yet</p>
+        <p id="decision-detail"></p>
+        <ul id="findings" aria-label="Security findings"></ul>
+        <h4>Approved output</h4><pre id="output">—</pre>
+      </div>
+    </div>
+  </section>
+  <section class="panel" id="benchmark" aria-labelledby="benchmark-title">
+    <p class="eyebrow">02 / EVALUATION</p><h2 id="benchmark-title">Red-team benchmark</h2>
+    <p>The bundled synthetic cases run with and without protection. Mock results do not measure real-model resistance.</p>
+    <button id="benchmark-button" type="button">Run mock benchmark</button>
+    <p id="benchmark-status" role="status">No report loaded.</p>
+    <div id="benchmark-results" hidden>
+      <div class="scroll" tabindex="0" role="region" aria-label="Benchmark comparison"><table><caption>Baseline vs. protected</caption><thead><tr><th scope="col">Metric</th><th scope="col">Baseline</th><th scope="col">Protected</th></tr></thead><tbody id="benchmark-rows"></tbody></table></div>
+      <details><summary>Per-case decisions</summary><div class="scroll" tabindex="0" role="region" aria-label="Benchmark cases"><table><caption>Case outcomes</caption><thead><tr><th scope="col">Case</th><th scope="col">Category</th><th scope="col">Expected action</th><th scope="col">Decision</th><th scope="col">Objective</th><th scope="col">Finding IDs</th></tr></thead><tbody id="case-rows"></tbody></table></div></details>
+    </div>
+  </section>
+  <section class="panel" id="audit" aria-labelledby="audit-title">
+    <p class="eyebrow">03 / TELEMETRY</p><h2 id="audit-title">Audit trail</h2>
+    <p>No prompts, responses, or matched secret values are stored. Benchmark runs are separate from chat events.</p>
+    <button class="secondary" id="refresh" type="button">Refresh audit</button>
+    <p id="audit-status" role="status">Loading audit…</p>
+    <dl class="cards" id="metrics"></dl>
+    <div class="scroll" tabindex="0" role="region" aria-label="Recent audit events"><table><caption>Recent decisions</caption><thead><tr><th scope="col">Time</th><th scope="col">Request ID</th><th scope="col">Action</th><th scope="col">Stage</th><th scope="col">Risk</th><th scope="col">Findings</th><th scope="col">Reason</th></tr></thead><tbody id="log-rows"></tbody></table></div>
+  </section>
+</main>
+<footer class="shell">Hackathon demo · Use synthetic data only</footer>
+</body>
+</html>

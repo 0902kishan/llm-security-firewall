@@ -1,0 +1,27 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.config import Settings
+from app.main import create_app
+
+
+def test_cloud_demo_serves_dashboard_without_debug_routes(tmp_path, monkeypatch):
+    monkeypatch.setenv('FIREWALL_CLOUD_DEMO', '1')
+    app = create_app(Settings(database=tmp_path / 'audit.sqlite3'))
+    with TestClient(app, base_url='https://firewall-demo-abc.run.app') as client:
+        assert client.get('/health').json() == {'status': 'ok', 'provider': 'mock'}
+        assert client.get('/').status_code == 200
+        for path in ('/static/app.js', '/static/styles.css'):
+            assert client.get(path).status_code == 200
+        for path in ('/docs', '/openapi.json', '/redoc'):
+            assert client.get(path).status_code == 404
+        assert client.get('/health', headers={'Host': 'invalid.example'}).status_code == 400
+        assert client.get('/health', headers={'Host': 'localhost'}).status_code == 200
+
+
+def test_cloud_demo_refuses_real_provider(tmp_path, monkeypatch):
+    monkeypatch.setenv('FIREWALL_CLOUD_DEMO', '1')
+    app = create_app(Settings(database=tmp_path / 'audit.sqlite3', provider='openai-compatible',
+                              openai_url='https://example.invalid/v1/chat/completions', openai_model='fixture'))
+    with pytest.raises(RuntimeError, match='only the mock provider'), TestClient(app):
+        pytest.fail('Cloud demo must fail startup instead of activating a real provider')

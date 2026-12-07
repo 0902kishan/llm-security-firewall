@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!requirements.txt
+!app/
+!app/**
+!data/
+!data/redteam_cases.json
+**/__pycache__/
+**/*.py[cod]
+**/.env*
+**/*.sqlite*
+**/*.db*
+**/*.log
+**/*.pem
+**/*.key
