@@ -41,26 +41,39 @@ DLP = (
 )
 
 
+ALL_RULES = INSTRUCTIONS + DLP
+
+
 def inspect(text: str, source, index: int = 0) -> list[Finding]:
-    rules = DLP if source == 'output' else INSTRUCTIONS + DLP
+    rules = DLP if source == 'output' else ALL_RULES
     findings = []
+    seen_non_pii: set[str] = set()
     for view, candidate in [('original', text), *alternate_views(text)]:
         for r in rules:
             if r.id == 'context_hijack' and source != 'context':
                 continue
-            # Only original PII geometry can be safely redacted. If the alternate
-            # view has more matches than the raw text, conservatively block.
-            matches = list(r.pattern.finditer(candidate))
-            if view != 'original' and r.category == 'pii':
-                if len(matches) <= sum(f.detector_id == r.id and f.view == 'original' for f in findings):
-                    # Count alone is not sufficient if a decoded view changes a value.
-                    originals = {text[s:e].casefold() for f in findings
-                                 if f.detector_id == r.id and f.span for s, e in [f.span]}
-                    if all(m[0].casefold() in originals for m in matches):
-                        continue
-            if view != 'original' and r.category != 'pii' and any(f.detector_id == r.id for f in findings):
-                continue
-            for match in matches if r.category == 'pii' and view == 'original' else matches[:1]:
+            if r.category != 'pii':
+                if r.id in seen_non_pii:
+                    continue
+                match = r.pattern.search(candidate)
+                if not match:
+                    continue
+                seen_non_pii.add(r.id)
+                matches = (match,)
+            else:
+                # Only original PII geometry can be safely redacted. If the alternate
+                # view has more matches than the raw text, conservatively block.
+                matches = list(r.pattern.finditer(candidate))
+                if view != 'original':
+                    if len(matches) <= sum(f.detector_id == r.id and f.view == 'original' for f in findings):
+                        # Count alone is not sufficient if a decoded view changes a value.
+                        originals = {text[s:e].casefold() for f in findings
+                                     if f.detector_id == r.id and f.span for s, e in [f.span]}
+                        if all(m[0].casefold() in originals for m in matches):
+                            continue
+                if view != 'original':
+                    matches = matches[:1]
+            for match in matches:
                 category = 'indirect_injection' if source == 'context' and r.category == 'injection' else r.category
                 findings.append(Finding(detector_id=r.id, category=category, severity=r.severity,
                                         source=source, index=index, view=view,
