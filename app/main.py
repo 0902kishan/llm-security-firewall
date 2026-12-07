@@ -110,11 +110,15 @@ def create_app(settings: Settings | None = None, provider_override=None):
     app = FastAPI(title='LLM Security Firewall', version='1.0.0', lifespan=lifespan, redoc_url=None,
                   docs_url=None if cloud_demo else '/docs', openapi_url=None if cloud_demo else '/openapi.json',
                   description='Gateway with input/context inspection, output DLP and metadata-only audit.')
-    # Cloud Run's generated HTTPS hostname is assigned on deployment. IAM, not
-    # Host matching, is the access control. Keep local hosts for container probes.
+    # Cloud Run and Render assign HTTPS hostnames on deployment. Keep local hosts
+    # for container probes and reject unknown hosts.
     hosts = ['localhost', '127.0.0.1']
-    if cloud_demo:
-        hosts += ['*.run.app']
+    if cloud_demo or os.getenv('RENDER') == 'true':
+        hosts += ['*.run.app', '*.onrender.com']
+    for extra in (os.getenv('RENDER_EXTERNAL_HOSTNAME', ''), *os.getenv('FIREWALL_ALLOWED_HOSTS', '').split(',')):
+        host = extra.strip()
+        if host and host not in hosts:
+            hosts.append(host)
     if settings:
         hosts += ['testserver']
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)

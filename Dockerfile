@@ -1,7 +1,7 @@
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
-    PORT=8080 FIREWALL_CLOUD_DEMO=1 FIREWALL_PROVIDER=mock \
+    PORT=10000 FIREWALL_CLOUD_DEMO=1 FIREWALL_PROVIDER=mock \
     FIREWALL_BLOCK_SCORE=65 FIREWALL_PII_MODE=redact \
     FIREWALL_DATABASE=/tmp/firewall/audit.sqlite3
 
@@ -15,5 +15,5 @@ RUN sed '/^pytest/d' requirements.txt > /tmp/firewall-runtime-requirements.txt \
 COPY app/ ./app/
 COPY data/redteam_cases.json ./data/redteam_cases.json
 USER 10001:10001
-EXPOSE 8080
-CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port \"${PORT:-8080}\" --no-proxy-headers"]
+EXPOSE 10000
+CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port \"${PORT:-10000}\" --no-proxy-headers"]

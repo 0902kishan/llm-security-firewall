@@ -17,6 +17,17 @@ def test_cloud_demo_serves_dashboard_without_debug_routes(tmp_path, monkeypatch)
             assert client.get(path).status_code == 404
         assert client.get('/health', headers={'Host': 'invalid.example'}).status_code == 400
         assert client.get('/health', headers={'Host': 'localhost'}).status_code == 200
+        assert client.get('/health', headers={'Host': 'firewall-demo.onrender.com'}).status_code == 200
+
+
+def test_render_external_hostname_allowed(tmp_path, monkeypatch):
+    monkeypatch.setenv('RENDER', 'true')
+    monkeypatch.setenv('RENDER_EXTERNAL_HOSTNAME', 'custom-firewall.example.com')
+    app = create_app(Settings(database=tmp_path / 'audit.sqlite3'))
+    with TestClient(app, base_url='https://custom-firewall.example.com') as client:
+        assert client.get('/health').status_code == 200
+        assert client.get('/health', headers={'Host': 'demo-app.onrender.com'}).status_code == 200
+        assert client.get('/health', headers={'Host': 'invalid.example'}).status_code == 400
 
 
 def test_cloud_demo_refuses_real_provider(tmp_path, monkeypatch):
