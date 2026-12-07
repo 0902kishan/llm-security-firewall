@@ -18,6 +18,21 @@ def test_cloud_demo_serves_dashboard_without_debug_routes(tmp_path, monkeypatch)
         assert client.get('/health', headers={'Host': 'invalid.example'}).status_code == 400
         assert client.get('/health', headers={'Host': 'localhost'}).status_code == 200
         assert client.get('/health', headers={'Host': 'firewall-demo.onrender.com'}).status_code == 200
+        assert client.get('/', headers={'Host': 'llm-security-firewall-07464.containers.snapdeploy.app'}).status_code == 200
+
+
+def test_snapdeploy_host_allowed_and_unknown_rejected(tmp_path):
+    app = create_app(Settings(database=tmp_path / 'audit.sqlite3'))
+    with TestClient(app, base_url='https://llm-security-firewall-07464.containers.snapdeploy.app') as client:
+        assert client.get('/').status_code == 200
+        assert client.get('/health').json() == {'status': 'ok', 'provider': 'mock'}
+        assert client.get('/static/app.js').status_code == 200
+        assert client.get('/static/styles.css').status_code == 200
+        assert client.post('/api/chat', json={'messages': [{'role': 'user', 'content': 'Hello'}]}).status_code == 200
+        assert client.get('/api/logs').status_code == 200
+        assert client.get('/api/metrics').status_code == 200
+        assert client.post('/api/benchmark/run', json={}).status_code == 200
+        assert client.get('/', headers={'Host': 'invalid.example'}).status_code == 400
 
 
 def test_render_external_hostname_allowed(tmp_path, monkeypatch):

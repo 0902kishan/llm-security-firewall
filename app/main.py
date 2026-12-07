@@ -110,9 +110,9 @@ def create_app(settings: Settings | None = None, provider_override=None):
     app = FastAPI(title='LLM Security Firewall', version='1.0.0', lifespan=lifespan, redoc_url=None,
                   docs_url=None if cloud_demo else '/docs', openapi_url=None if cloud_demo else '/openapi.json',
                   description='Gateway with input/context inspection, output DLP and metadata-only audit.')
-    # Cloud Run and Render assign HTTPS hostnames on deployment. Keep local hosts
-    # for container probes and reject unknown hosts.
-    hosts = ['localhost', '127.0.0.1']
+    # Cloud Run, Render, and SnapDeploy assign HTTPS hostnames on deployment.
+    # Keep local hosts for container probes and reject unknown hosts.
+    hosts = ['localhost', '127.0.0.1', '*.snapdeploy.app']
     if cloud_demo or os.getenv('RENDER') == 'true':
         hosts += ['*.run.app', '*.onrender.com']
     for extra in (os.getenv('RENDER_EXTERNAL_HOSTNAME', ''), *os.getenv('FIREWALL_ALLOWED_HOSTS', '').split(',')):
